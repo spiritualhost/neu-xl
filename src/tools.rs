@@ -24,7 +24,7 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     //Convert file to csv
     let mut excel: Xlsx<_> = open_workbook(&file_path).unwrap();
     let sheet = excel
-        .worksheet_range("Sheet1") //Only one sheet for csv
+        .worksheet_range_at(0).expect("Workbook has no sheets") //Only one sheet for csv
         .unwrap();
     
     let csv_path = file_path.with_extension("csv"); //Same filepath with .csv
