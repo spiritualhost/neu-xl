@@ -1,12 +1,14 @@
 //Excel converter rewritten in pure Rust!
 use std::path::Path;
+use std::time::Duration;
 use std::{env};
 use dotenvy;
+use tokio::time::{sleep};
 
 mod panopticon; 
 
-fn main() {
-    println!("Hello, world!");
+#[tokio::main]
+async fn main() {
     //Load environment variables
     dotenvy::dotenv().expect("Failed to load .env file.");
     let input_folder = env::var("IN").expect("Input folder value must be set.");
@@ -19,5 +21,8 @@ fn main() {
     //Watch the specified folder on a loop
     loop {
         panopticon::watcher(input_pathbuf);
+
+        //Pause execution temporarily
+        sleep(Duration::from_secs(60)).await;
     }
 }
