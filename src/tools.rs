@@ -1,7 +1,8 @@
 //Tool functions for folder watching and conversion
-use std::{fs, io};
+use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
+use calamine::{Reader, Xlsx, open_workbook};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -20,18 +21,32 @@ pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
 pub fn converter(file_path: PathBuf, output_path: &Path) {
     println!("Converting file {}", file_path.display());
 
+    //Convert file to csv
+    let mut excel: Xlsx<_> = open_workbook(&file_path).unwrap();
+    let sheet = excel
+        .worksheet_range("Sheet1") //Only one sheet for csv
+        .unwrap();
+    
+    let csv_path = file_path.with_extension("csv"); //Same filepath with .csv
+    let mut wtr = csv::Writer::from_path(&csv_path).unwrap();
+
+    for row in sheet.rows() {
+        wtr.write_record(row.iter().map(|cell| cell.to_string())).unwrap();
+    }
+    wtr.flush().unwrap();
+
     //Move file to output directory
-    if let Some(file_name) = file_path.file_name() {
-        //Convert files to csv
-        
+    if let Some(file_name) = csv_path.file_name() {
 
         //Create destination path with filename
         let final_destination = output_path.join(file_name);
 
         //Copy the file from the input directory to the output directory
-        fs::copy(&file_path, final_destination).expect("Error copying file {file_path.display()}");
+        fs::copy(&csv_path, final_destination).expect("Error copying file {file_path.display()}");
 
-        //Remove the original file
+        //Remove the original file and the original csv
+        fs::remove_file(csv_path).expect("Error removing file {csv_path.display()}");
         fs::remove_file(file_path).expect("Error removing file {file_path.display()}");
     }
+
 }
