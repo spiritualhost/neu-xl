@@ -5,6 +5,7 @@ use std::env;
 use clearscreen;
 use dotenvy;
 use tokio::time::sleep;
+use colored::Colorize;
 
 mod tools; 
 
@@ -21,8 +22,7 @@ fn title() {
  █████  ▒▒█████ ██████████ ▒▒████████              █████ █████ ███████████
 ▒▒▒▒▒    ▒▒▒▒▒ ▒▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒              ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒▒▒▒▒▒▒                                           
     "#;
-    println!("{}", title);
-
+    println!("{}", title.green());
 }
 
 
