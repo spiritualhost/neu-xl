@@ -6,6 +6,8 @@ use clearscreen::clear;
 use dotenvy;
 use tokio::time::{sleep};
 
+use crate::tools::converter;
+
 mod tools; 
 
 //Print the title to the terminal
@@ -50,8 +52,8 @@ async fn main() {
         //Loop through the files vector to determine next steps for each file
         for file in files {
             match file.extension().and_then(OsStr::to_str) {
-                Some(ext) if ext.eq_ignore_ascii_case("xls") => println!("{} is an xls file", file.display()),
-                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => println!("{} is an xlsx file", file.display()),
+                Some(ext) if ext.eq_ignore_ascii_case("xls") => converter(file, output_path),
+                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => converter(file, output_path),
                 //Different types of excel files could also be added here
                 Some(ext) => println!("Other extension: {ext}"),
                 None => println!("{} has an unrecognized extension, please try again.", file.display()),
