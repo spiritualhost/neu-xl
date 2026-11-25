@@ -15,12 +15,12 @@ async fn main() {
     let output_folder= env::var("OUT").expect("Output folder value must be set.");
 
     //Convert environment variables to useable Pathbufs
-    let input_pathbuf: &Path = Path::new(&input_folder);
-    let output_pathbuf: &Path = Path::new(&output_folder);
+    let input_path: &Path = Path::new(&input_folder);
+    let output_path: &Path = Path::new(&output_folder);
 
     //Watch the specified folder on a loop
     loop {
-        panopticon::watcher(input_pathbuf);
+        panopticon::watcher(input_path);
 
         //Pause execution temporarily
         sleep(Duration::from_secs(60)).await;

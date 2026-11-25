@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 dotenvy = "0.15.7"
 tokio = { version = "1.54.1", features = ["full"] }
+walkdir = "2.5.1"
