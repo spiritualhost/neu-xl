@@ -2,6 +2,7 @@
 use std::{ffi::OsStr, path::Path};
 use std::time::Duration;
 use std::env;
+use clearscreen::clear;
 use dotenvy;
 use tokio::time::{sleep};
 
@@ -20,6 +21,9 @@ async fn main() {
 
     //Watch the specified folder on a loop
     loop {
+        //Clear terminal
+        clearscreen::clear().expect("Failed to clear screen.");
+
         let files = panopticon::watcher(input_path);
 
         //Loop through the files vector to determine next steps for each file
@@ -32,7 +36,7 @@ async fn main() {
                 None => println!("{} has an unrecognized extension, please try again.", file.display()),
             }
         }
-
+        
         //Pause execution temporarily
         sleep(Duration::from_secs(15)).await;
     }
