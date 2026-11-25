@@ -20,9 +20,13 @@ async fn main() {
 
     //Watch the specified folder on a loop
     loop {
-        panopticon::watcher(input_path);
+        let files = panopticon::watcher(input_path);
+
+        for file in files {
+            println!("File: {}", file.display());
+        }
 
         //Pause execution temporarily
-        sleep(Duration::from_secs(60)).await;
+        sleep(Duration::from_secs(15)).await;
     }
 }
