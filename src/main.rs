@@ -1,7 +1,7 @@
 //Excel converter rewritten in pure Rust!
-use std::path::Path;
+use std::{ffi::OsStr, path::Path};
 use std::time::Duration;
-use std::{env};
+use std::env;
 use dotenvy;
 use tokio::time::{sleep};
 
@@ -22,8 +22,15 @@ async fn main() {
     loop {
         let files = panopticon::watcher(input_path);
 
+        //Loop through the files vector to determine next steps for each file
         for file in files {
-            println!("File: {}", file.display());
+            match file.extension().and_then(OsStr::to_str) {
+                Some(ext) if ext.eq_ignore_ascii_case("xls") => println!("{} is an xls file", file.display()),
+                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => println!("{} is an xlsx file", file.display()),
+                //Different types of excel files could also be added here
+                Some(ext) => println!("Other extension: {ext}"),
+                None => println!("{} has an unrecognized extension, please try again.", file.display()),
+            }
         }
 
         //Pause execution temporarily

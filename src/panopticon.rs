@@ -14,4 +14,3 @@ pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
         .map(|e| e.into_path())
         .collect()
 }
-
