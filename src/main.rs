@@ -8,6 +8,24 @@ use tokio::time::{sleep};
 
 mod panopticon; 
 
+//Print the title to the terminal
+fn title() {
+    //Print title
+    let title = r#"
+██████   █████ ██████████ █████  █████            █████ █████ █████      
+▒▒██████ ▒▒███ ▒▒███▒▒▒▒▒█▒▒███  ▒▒███            ▒▒███ ▒▒███ ▒▒███       
+ ▒███▒███ ▒███  ▒███  █ ▒  ▒███   ▒███             ▒▒███ ███   ▒███       
+ ▒███▒▒███▒███  ▒██████    ▒███   ▒███  ██████████  ▒▒█████    ▒███       
+ ▒███ ▒▒██████  ▒███▒▒█    ▒███   ▒███ ▒▒▒▒▒▒▒▒▒▒    ███▒███   ▒███       
+ ▒███  ▒▒█████  ▒███ ▒   █ ▒███   ▒███              ███ ▒▒███  ▒███      █
+ █████  ▒▒█████ ██████████ ▒▒████████              █████ █████ ███████████
+▒▒▒▒▒    ▒▒▒▒▒ ▒▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒              ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒▒▒▒▒▒▒                                           
+    "#;
+    println!("{}", title);
+
+}
+
+
 #[tokio::main]
 async fn main() {
     //Load environment variables
@@ -23,6 +41,9 @@ async fn main() {
     loop {
         //Clear terminal
         clearscreen::clear().expect("Failed to clear screen.");
+        
+        //Print title
+        title();
 
         let files = panopticon::watcher(input_path);
 
@@ -36,7 +57,7 @@ async fn main() {
                 None => println!("{} has an unrecognized extension, please try again.", file.display()),
             }
         }
-        
+
         //Pause execution temporarily
         sleep(Duration::from_secs(15)).await;
     }
