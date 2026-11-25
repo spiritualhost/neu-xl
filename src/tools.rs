@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
-use calamine::{Reader, Xlsx, open_workbook};
+use calamine::{Reader, open_workbook_auto};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -22,7 +22,7 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     println!("Converting file {}", file_path.display());
 
     //Convert file to csv
-    let mut excel: Xlsx<_> = open_workbook(&file_path).unwrap();
+    let mut excel = open_workbook_auto(&file_path).unwrap();
     let sheet = excel
         .worksheet_range_at(0).expect("Workbook has no sheets") //Only one sheet for csv
         .unwrap();
