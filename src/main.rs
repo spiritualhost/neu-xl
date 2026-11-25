@@ -6,7 +6,7 @@ use clearscreen::clear;
 use dotenvy;
 use tokio::time::{sleep};
 
-mod panopticon; 
+mod tools; 
 
 //Print the title to the terminal
 fn title() {
@@ -45,7 +45,7 @@ async fn main() {
         //Print title
         title();
 
-        let files = panopticon::watcher(input_path);
+        let files = tools::watcher(input_path);
 
         //Loop through the files vector to determine next steps for each file
         for file in files {
