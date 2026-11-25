@@ -2,9 +2,9 @@
 use std::{ffi::OsStr, path::Path};
 use std::time::Duration;
 use std::env;
-use clearscreen::clear;
+use clearscreen;
 use dotenvy;
-use tokio::time::{sleep};
+use tokio::time::sleep;
 
 use crate::tools::converter;
 
