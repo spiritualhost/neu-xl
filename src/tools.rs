@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
-use calamine::{Reader, open_workbook_auto};
+use calamine::{Reader, open_workbook_auto, Data};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -31,7 +31,10 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     let mut wtr = csv::Writer::from_path(&csv_path).unwrap();
 
     for row in sheet.rows() {
-        wtr.write_record(row.iter().map(|cell| cell.to_string())).unwrap();
+        wtr.write_record(row.iter().map(|cell| match cell {
+            Data::DateTime(dt) => dt.as_datetime().map_or(cell.to_string(), |d| d.format("%m/%d/%Y").to_string()),
+            _ => cell.to_string(),
+        })).unwrap();
     }
     wtr.flush().unwrap();
 
