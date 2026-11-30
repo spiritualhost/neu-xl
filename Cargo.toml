@@ -11,3 +11,7 @@ csv = "1.4.0"
 dotenvy = "0.15.7"
 tokio = { version = "1.54.1", features = ["full"] }
 walkdir = "2.5.1"
+
+[profile.release]
+lto = true  #Enable full link-time optimization
+strip = true #Remove debugging metadata to reduce binary size
