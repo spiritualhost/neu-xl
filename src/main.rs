@@ -51,7 +51,11 @@ async fn main() {
         //Print title
         title();
 
+        //List of files in provided path
         let files = tools::watcher(input_path);
+        for file in &files {
+            println!("Found a file: {}", file.display())
+        }
 
         //Loop through the files vector to determine next steps for each file
         for file in files {
