@@ -59,6 +59,7 @@ async fn main() {
         }
 
         //Pause execution temporarily
+        println!("Waiting five seconds until next scan...");
         sleep(Duration::from_secs(5)).await;
     }
 }
