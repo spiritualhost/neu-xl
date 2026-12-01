@@ -2,7 +2,7 @@
 use std::{ffi::OsStr, path::Path};
 use std::time::Duration;
 use std::env;
-use clearscreen;
+use std::io::{self, Write};
 use dotenvy;
 use tokio::time::sleep;
 use colored::Colorize;
@@ -25,7 +25,6 @@ fn title() {
     println!("{}", title.green());
 }
 
-
 #[tokio::main]
 async fn main() {
     //To handle colorization in legacy terminals
@@ -43,8 +42,8 @@ async fn main() {
 
     //Watch the specified folder on a loop
     loop {
-        //Clear terminal
-        clearscreen::clear().expect("Failed to clear screen.");
+        //Clear terminal by moving cursor to top-left (1, 1) and clearing from cursor to end of screen
+        print!("\x1b[H\x1b[J");
         
         //Print title
         title();
@@ -65,5 +64,8 @@ async fn main() {
         //Pause execution temporarily
         println!("Waiting five seconds until next scan...");
         sleep(Duration::from_secs(5)).await;
+
+        //Flush stdout so the frame renders now
+        io::stdout().flush().unwrap();
     }
 }
