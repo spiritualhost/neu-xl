@@ -4,7 +4,7 @@ use std::time::Duration;
 use std::env;
 use std::io::{self, Write};
 use dotenvy;
-use tokio::time::sleep;
+use tokio::time;
 use colored::Colorize;
 
 mod tools; 
@@ -27,6 +27,9 @@ fn title() {
 
 #[tokio::main]
 async fn main() {
+    //Set sleep interval for loop
+    let mut interval = time::interval(Duration::from_secs(5));
+
     //To handle colorization in legacy terminals
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
@@ -63,7 +66,7 @@ async fn main() {
 
         //Pause execution temporarily
         println!("Waiting five seconds until next scan...");
-        sleep(Duration::from_secs(5)).await;
+        interval.tick().await;
 
         //Flush stdout so the frame renders now
         io::stdout().flush().unwrap();
