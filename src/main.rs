@@ -28,6 +28,10 @@ fn title() {
 
 #[tokio::main]
 async fn main() {
+    //To handle colorization in legacy terminals
+    #[cfg(windows)]
+    let _ = colored::control::set_virtual_terminal(true);
+
     //Load environment variables
     dotenvy::dotenv().expect("Failed to load .env file.");
     let input_folder = env::var("IN").expect("Input folder value must be set.");
