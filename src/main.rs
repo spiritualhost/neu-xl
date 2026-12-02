@@ -4,6 +4,7 @@ use std::env;
 use std::io::{self, Write};
 use dotenvy;
 use colored::Colorize;
+use std::{thread, time::Duration};
 
 mod tools; 
 
@@ -58,8 +59,15 @@ fn main() {
                 Some(ext) if ext.eq_ignore_ascii_case("xlsx") => tools::converter(file, output_path),
                 //Different types of excel files could also be added here
                 Some(ext) => println!("Other extension: {ext}"),
-                None => println!("{} has an unrecognized extension, please try again.", file.display()),
+                None => println!("{}", format!("{} has an unrecognized extension, please try again.", file.display()).red()),
             }
+        }
+
+        //Pause synchronously with countdown
+        let countdown: u8 = 5;
+        for remaining in (1..=countdown).rev() {
+            println!("{}", format!("{} seconds left until next scan.", remaining).yellow());
+            thread::sleep(Duration::from_secs(1)); //Wait one second per round of the loop
         }
 
         //Flush stdout so the frame renders now
