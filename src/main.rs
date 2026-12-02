@@ -1,10 +1,8 @@
 //Excel converter rewritten in pure Rust!
 use std::{ffi::OsStr, path::Path};
-use std::time::Duration;
 use std::env;
 use std::io::{self, Write};
 use dotenvy;
-use tokio::time;
 use colored::Colorize;
 
 mod tools; 
@@ -25,11 +23,7 @@ fn title() {
     println!("{}", title.green());
 }
 
-#[tokio::main]
-async fn main() {
-    //Set sleep interval for loop
-    let mut interval = time::interval(Duration::from_secs(5));
-
+fn main() {
     //To handle colorization in legacy terminals
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
@@ -67,10 +61,6 @@ async fn main() {
                 None => println!("{} has an unrecognized extension, please try again.", file.display()),
             }
         }
-
-        //Pause execution temporarily
-        println!("Waiting five seconds until next scan...");
-        interval.tick().await;
 
         //Flush stdout so the frame renders now
         io::stdout().flush().unwrap();
