@@ -5,8 +5,9 @@ use std::io::{self, Write};
 use std::time::SystemTime;
 use dotenvy;
 use colored::Colorize;
+use file_rotate::{compression::Compression, suffix::AppendCount, ContentLimit, FileRotate};
 use std::{thread, time::Duration};
-use log::{error, info, warn};
+use log::{error, info, warn, LevelFilter};
 
 mod tools; 
 
@@ -28,6 +29,16 @@ fn title() {
 
 //Set up logger
 fn setup_logger() -> Result<(), fern::InitError> {
+    //Configure rotating file writer
+    let log_rotator = FileRotate::new(
+        "logs/neu-xl.log",
+        AppendCount::new(5), //Max log files - 5
+        ContentLimit::Bytes(10 * 1024 * 1024), //Rotate when file reaches 10MB
+        Compression::OnRotate(1), //Gzip compression upon rotation
+        None, //Default file permissions
+    );
+
+    //Set up fern dispatch 
     fern::Dispatch::new()
         .format(|out, message, record| {
             out.finish(format_args!(
@@ -38,9 +49,10 @@ fn setup_logger() -> Result<(), fern::InitError> {
                 message
             ))
         })
-        .level(log::LevelFilter::Debug)
+        .level(LevelFilter::Info)
         .chain(std::io::stdout())
-        .chain(fern::log_file("output.log")?)
+        //Add in file rotation to prevent log file from becoming too large
+        .chain(Box::new(log_rotator) as Box<dyn std::io::Write + Send>)
         .apply()?;
     Ok(())
 }
