@@ -6,7 +6,7 @@ use std::time::SystemTime;
 use dotenvy;
 use colored::Colorize;
 use std::{thread, time::Duration};
-use log::{debug, error, info, trace, warn};
+use log::{error, info, warn};
 
 mod tools; 
 
@@ -48,19 +48,23 @@ fn setup_logger() -> Result<(), fern::InitError> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     //Initialize logger
     setup_logger()?;
+    info!("Logger initializaed.");
 
     //To handle colorization in legacy terminals
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
+    info!("Colorization set up.");
 
     //Load environment variables
     dotenvy::dotenv().expect("Failed to load .env file.");
     let input_folder = env::var("IN").expect("Input folder value must be set.");
     let output_folder= env::var("OUT").expect("Output folder value must be set.");
+    info!("Environment variables loaded.");
 
     //Convert environment variables to useable Pathbufs
     let input_path: &Path = Path::new(&input_folder);
     let output_path: &Path = Path::new(&output_folder);
+    info!("Env variable paths converted to useable &Path variables.");
 
     //Watch the specified folder on a loop
     loop {
@@ -75,19 +79,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for file in &files {
             println!("Found a file: {}", file.display())
         }
+        info!("Files in input path scanned: {:?}", files);
 
         //Loop through the files vector to determine next steps for each file
         for file in files {
+            info!("Matching file extension for {}", file.display());
             match file.extension().and_then(OsStr::to_str) {
-                Some(ext) if ext.eq_ignore_ascii_case("xls") => tools::converter(file, output_path),
-                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => tools::converter(file, output_path),
+                Some(ext) if ext.eq_ignore_ascii_case("xls") => {
+                    info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
+                    tools::converter(file, output_path);
+                }
+                
+                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => {
+                    info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
+                    tools::converter(file, output_path);
+                }
+                
                 //Different types of excel files could also be added here
-                Some(ext) => println!("Other extension: {ext}"),
-                None => println!("{}", format!("{} has an unrecognized extension, please try again.", file.display()).red()),
+                
+                Some(ext) => {
+                    println!("Other extension: {ext}");
+                    warn!("Invalid extension provided for file {}: {}", file.display(), ext);
+                }
+                
+                None => {
+                    println!("{}", format!("{} has an unrecognized extension, please try again.", file.display()).red());
+                    error!("File {} has an unrecognized extension.", file.display());
+                }
             }
         }
 
         //Pause synchronously with countdown
+        info!("Starting countdown to next scan.");
         let countdown: u8 = 5;
         for remaining in (1..=countdown).rev() {
             println!("{}", format!("{} seconds left until next scan.", remaining).yellow());
@@ -95,6 +118,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         //Flush stdout so the frame renders now
+        info!("Flushing terminal.");
         io::stdout().flush().unwrap();
     }
 }

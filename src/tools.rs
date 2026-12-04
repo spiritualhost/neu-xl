@@ -3,11 +3,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use calamine::{Reader, open_workbook_auto, Data};
-use log::{debug, error, info, trace, warn};
+use log::{info};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
-    println!("Watcher function for incoming Excel files. Watching {:?}.", input_path);
+    info!("Waling directory {}.", input_path.display());
 
     //Keep only a list of the files present in the input path
     WalkDir::new(input_path)
@@ -21,6 +21,7 @@ pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
 //Convert files from .xlsx and .xls to .csv
 pub fn converter(file_path: PathBuf, output_path: &Path) {
     println!("Converting file {}", file_path.display());
+    info!("Converting file {}", file_path.display());
 
     //Convert file to csv
     let mut excel = open_workbook_auto(&file_path).unwrap();
@@ -39,6 +40,8 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     }
     wtr.flush().unwrap();
 
+    info!("File successfully converted to CSV. Continuing to move to output.");
+
     //Move file to output directory
     if let Some(file_name) = csv_path.file_name() {
 
@@ -51,6 +54,8 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
         //Remove the original file and the original csv
         fs::remove_file(csv_path).expect("Error removing file {csv_path.display()}");
         fs::remove_file(file_path).expect("Error removing file {file_path.display()}");
+
+        info!("File successfully moved into output directory.");
     }
 
 }
