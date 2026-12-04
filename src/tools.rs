@@ -7,7 +7,7 @@ use log::{info};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
-    info!("Waling directory {}.", input_path.display());
+    info!("Walking directory {}.", input_path.display());
 
     //Keep only a list of the files present in the input path
     WalkDir::new(input_path)

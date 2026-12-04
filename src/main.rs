@@ -88,32 +88,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         //List of files in provided path
         let files = tools::watcher(input_path);
-        info!("Files in input path scanned: {:?}", files);
 
-        //Loop through the files vector to determine next steps for each file
-        for file in files {
-            info!("Matching file extension for {}", file.display());
-            match file.extension().and_then(OsStr::to_str) {
-                Some(ext) if ext.eq_ignore_ascii_case("xls") => {
-                    info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
-                    tools::converter(file, output_path);
-                }
-                
-                Some(ext) if ext.eq_ignore_ascii_case("xlsx") => {
-                    info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
-                    tools::converter(file, output_path);
-                }
-                
-                //Different types of excel files could also be added here
-                
-                Some(ext) => {
-                    warn!("Invalid extension provided for file {}: {}", file.display(), ext);
-                }
-                
-                None => {
-                    error!("File {} has an unrecognized extension.", file.display());
+        if files.len() > 0 {
+            info!("Files in input path scanned: {:?}", files);
+            //Loop through the files vector to determine next steps for each file
+            for file in files {
+                info!("Matching file extension for {}", file.display());
+                match file.extension().and_then(OsStr::to_str) {
+                    Some(ext) if ext.eq_ignore_ascii_case("xls") => {
+                        info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
+                        tools::converter(file, output_path);
+                    }
+                    
+                    Some(ext) if ext.eq_ignore_ascii_case("xlsx") => {
+                        info!("File {} has extension {}. Converting to CSV.", file.display(), ext);
+                        tools::converter(file, output_path);
+                    }
+                    
+                    //Different types of excel files could also be added here
+                    
+                    Some(ext) => {
+                        warn!("Invalid extension provided for file {}: {}", file.display(), ext);
+                    }
+                    
+                    None => {
+                        error!("File {} has an unrecognized extension.", file.display());
+                    }
                 }
             }
+        } else {
+            info!("Input directory is empty.");
         }
 
         //Pause synchronously with countdown
