@@ -9,6 +9,9 @@ chrono = "0.4"
 colored = "3.1.1"
 csv = "1.4.0"
 dotenvy = "0.15.7"
+fern = "0.7.1"
+humantime = "2.4.0"
+log = "0.4.35"
 tokio = { version = "1.54.1", features = ["full"] }
 walkdir = "2.5.1"
 

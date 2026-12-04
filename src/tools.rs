@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use calamine::{Reader, open_workbook_auto, Data};
+use log::{debug, error, info, trace, warn};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {

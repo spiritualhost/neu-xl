@@ -2,9 +2,11 @@
 use std::{ffi::OsStr, path::Path};
 use std::env;
 use std::io::{self, Write};
+use std::time::SystemTime;
 use dotenvy;
 use colored::Colorize;
 use std::{thread, time::Duration};
+use log::{debug, error, info, trace, warn};
 
 mod tools; 
 
@@ -24,7 +26,29 @@ fn title() {
     println!("{}", title.green());
 }
 
-fn main() {
+//Set up logger
+fn setup_logger() -> Result<(), fern::InitError> {
+    fern::Dispatch::new()
+        .format(|out, message, record| {
+            out.finish(format_args!(
+                "[{} {} {}] {}",
+                humantime::format_rfc3339_seconds(SystemTime::now()),
+                record.level(),
+                record.target(),
+                message
+            ))
+        })
+        .level(log::LevelFilter::Debug)
+        .chain(std::io::stdout())
+        .chain(fern::log_file("output.log")?)
+        .apply()?;
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    //Initialize logger
+    setup_logger()?;
+
     //To handle colorization in legacy terminals
     #[cfg(windows)]
     let _ = colored::control::set_virtual_terminal(true);
