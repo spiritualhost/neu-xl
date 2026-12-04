@@ -76,9 +76,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         //List of files in provided path
         let files = tools::watcher(input_path);
-        for file in &files {
-            println!("Found a file: {}", file.display())
-        }
         info!("Files in input path scanned: {:?}", files);
 
         //Loop through the files vector to determine next steps for each file
@@ -98,12 +95,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 //Different types of excel files could also be added here
                 
                 Some(ext) => {
-                    println!("Other extension: {ext}");
                     warn!("Invalid extension provided for file {}: {}", file.display(), ext);
                 }
                 
                 None => {
-                    println!("{}", format!("{} has an unrecognized extension, please try again.", file.display()).red());
                     error!("File {} has an unrecognized extension.", file.display());
                 }
             }
