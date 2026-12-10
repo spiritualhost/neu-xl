@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use calamine::{Reader, open_workbook_auto, Data};
-use log::{info};
+use log::{info, warn};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -24,10 +24,22 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     info!("Converting file {}", file_path.display());
 
     //Convert file to csv
-    let mut excel = open_workbook_auto(&file_path).unwrap();
-    let sheet = excel
-        .worksheet_range_at(0).expect("Workbook has no sheets") //Only one sheet for csv
-        .unwrap();
+    let mut excel = match open_workbook_auto(&file_path) {
+        Ok(wb) => {
+            info!("File opened successfully by calamine");
+            wb
+        }
+        Err(e) => {
+            warn!("Fatal calamine error: {:?}", e);
+            return; //Something better should go here
+        } 
+    };
+
+    //Only one sheet for csv
+    let Some(Ok(sheet)) = excel.worksheet_range_at(0) else {
+        warn!("Skipping file {:?}, could not read first sheet", file_path);
+        return; //Something better should go here
+    };
     
     let csv_path = file_path.with_extension("csv"); //Same filepath with .csv
     let mut wtr = csv::Writer::from_path(&csv_path).unwrap();
