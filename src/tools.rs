@@ -1,11 +1,11 @@
 //Tool functions for folder watching and conversion
 use std::{fs::{self, File}, io::{self, BufReader, Write}, path::{Path, PathBuf}};
 use walkdir::WalkDir;
-use calamine::{Data, Error, Reader, Sheets, XlsxError, open_workbook_auto};
+use calamine::{Data, Error, Reader, Sheets, Xls, XlsError, Xlsx, XlsxError, open_workbook, open_workbook_auto};
 use log::{info, warn};
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 
-use crate::constants::{DEFAULT_XML_THEME, THEME_PATH};
+use crate::constants::{DEFAULT_XML_THEME, THEME_PATH, CFB_XLS, CFB_XLSX};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -85,21 +85,36 @@ fn file_fix(file_path: &PathBuf, err: Error) -> Result<Sheets<BufReader<File>>, 
         Error::Xlsx(XlsxError::Zip(zip_err)) => {
             info!("Zip layer error: {}.\nChecking x1/theme/theme1.xml...", zip_err);
 
-            //If the attempt to fix the theme issue with injection failed
             let result = inject_theme(file_path);
 
             if let Err(fix_err) = result {
                 warn!("Theme injection failed, try resaving manually: {}", fix_err);
                 return Err(err);
             }
+
+            //Only reach after a successful fix
+            open_workbook_auto(file_path)
         }
+
+        //Invalid CFB header
+        Error::Xls(XlsError::Cfb(cfb_err)) => {
+            info!("Invalid CFB header: {}.\nAttempting fallback format detection...", cfb_err);
+
+            let result = cfb_fallback(file_path);
+
+            if let Err(fix_err) = result {
+                warn!("CFB fallback failed, try resaving manually: {}", fix_err);
+                return Err(err);
+            }
+
+            return result;
+        }
+
         _ => {
             return Err(err); //Return original error untouched if all else fails
         }
-    };
+    }
 
-    //Only reach after a successful fix
-    open_workbook_auto(file_path)
 }
 
 //Inject a default XLSX theme into a malformed workbook
@@ -128,4 +143,43 @@ fn inject_theme(path: &Path) -> io::Result<()> {
 
     drop(zip_archive); //release the original before replacing it
     fs::rename(&tmp_path, path)
+}
+
+//CFB header fallback attempt
+fn cfb_fallback(path: &Path) -> Result<Sheets<BufReader<File>>, Error> { 
+    //Get the file header
+    let bytes = fs::read(path)?;
+
+    //Get the first four bytes to check 
+    let Some(first_four_bytes) = bytes.first_chunk::<4>() else {
+        warn!("File incompatible with CFB fallback.");
+        return Err(Error::Io(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "File shorter than 4 bytes",
+        )));
+    };
+
+    match first_four_bytes {
+        &CFB_XLS => {
+            info!("First four bytes match XLS: {:02X?}. Opening as XLS.", first_four_bytes);
+            open_workbook::<Xls<_>, _>(path)
+                .map(Sheets::Xls)
+                .map_err(Error::Xls)
+        }
+
+        &CFB_XLSX => {
+            info!("First four bytes match XLSX: {:02X?}. Opening as XLSX.", first_four_bytes);
+            open_workbook::<Xlsx<_>, _>(path)
+                .map(Sheets::Xlsx)
+                .map_err(Error::Xlsx)
+        }
+
+        //Return an error
+        _ => {
+            Err(Error::Io(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("Unrecognized file header: {:02X?}", first_four_bytes),
+            )))
+        }
+    }
 }

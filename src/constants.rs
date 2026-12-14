@@ -7,3 +7,10 @@ pub(crate) const DEFAULT_XML_THEME: &str = r#"<?xml version="1.0" encoding="UTF-
 
 //Actual path to the theme for an XLSX
 pub(crate) const THEME_PATH: &str = "xl/theme/theme1.xml";
+
+//CFB header for XLSX
+pub(crate) const CFB_XLSX: [u8; 4] = [0x50, 0x4B, 0x03, 0x04];
+
+//CFB header for XLS
+pub(crate) const CFB_XLS: [u8; 4] = [0xD0, 0xCF, 0x11, 0xE0];
+
