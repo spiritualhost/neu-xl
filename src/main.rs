@@ -12,6 +12,8 @@ use log::{error, info, warn, LevelFilter};
 mod tools;
 mod constants;
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 //Print the title to the terminal
 fn title() {
     //Print title
@@ -84,8 +86,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         //Clear terminal by moving cursor to top-left (1, 1) and clearing from cursor to end of screen
         print!("\x1b[H\x1b[J");
         
-        //Print title
+        //Print title and version number
         title();
+        println!("Running version {}", VERSION.purple());
 
         //List of files in provided path
         let files = tools::watcher(input_path);
