@@ -9,7 +9,8 @@ use file_rotate::{compression::Compression, suffix::AppendCount, ContentLimit, F
 use std::{thread, time::Duration};
 use log::{error, info, warn, LevelFilter};
 
-mod tools; 
+mod tools;
+mod constants;
 
 //Print the title to the terminal
 fn title() {

@@ -1,9 +1,11 @@
 //Tool functions for folder watching and conversion
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::{fs::{self, File}, io::{self, BufReader, Write}, path::{Path, PathBuf}};
 use walkdir::WalkDir;
-use calamine::{Reader, open_workbook_auto, Data};
+use calamine::{Data, Error, Reader, Sheets, XlsxError, open_workbook_auto};
 use log::{info, warn};
+use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+
+use crate::constants::{DEFAULT_XML_THEME, THEME_PATH};
 
 //Watch the input folder for new files
 pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
@@ -23,17 +25,19 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
     println!("Converting file {}", file_path.display());
     info!("Converting file {}", file_path.display());
 
-    //Convert file to csv
-    let mut excel = match open_workbook_auto(&file_path) {
-        Ok(wb) => {
-            info!("File opened successfully by calamine");
-            wb
-        }
-        Err(e) => {
-            warn!("Fatal calamine error: {:?}", e);
-            return; //Something better should go here
-        } 
-    };
+    //Convert file to csv -> attempt fix if possible
+    let mut excel = match open_workbook_auto(&file_path)
+        .or_else(|err| file_fix(&file_path, err)) 
+        {
+            Ok(wb) => {
+                info!("File opened successfully by calamine");
+                wb
+            }
+            Err(e) => {
+                warn!("Fatal calamine error: {:?}", e);
+                return;
+            } 
+        };
 
     //Only one sheet for csv
     let Some(Ok(sheet)) = excel.worksheet_range_at(0) else {
@@ -70,4 +74,58 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
         info!("File successfully moved into output directory.");
     }
 
+}
+
+//Attempt to fix a broken input file, split by type of error
+fn file_fix(file_path: &PathBuf, err: Error) -> Result<Sheets<BufReader<File>>, Error> {
+    info!("Attempting fix for file {:?} with error {:?}", file_path.display(), err);
+    
+    match &err {
+        //Broken XML theme in XLSX archive
+        Error::Xlsx(XlsxError::Zip(zip_err)) => {
+            info!("Zip layer error: {}.\nChecking x1/theme/theme1.xml...", zip_err);
+
+            //If the attempt to fix the theme issue with injection failed
+            let result = inject_theme(file_path);
+
+            if let Err(fix_err) = result {
+                warn!("Theme injection failed, try resaving manually: {}", fix_err);
+                return Err(err);
+            }
+        }
+        _ => {
+            return Err(err); //Return original error untouched if all else fails
+        }
+    };
+
+    //Only reach after a successful fix
+    open_workbook_auto(file_path)
+}
+
+//Inject a default XLSX theme into a malformed workbook
+fn inject_theme(path: &Path) -> io::Result<()> {
+    let mut zip_archive = ZipArchive::new(File::open(path)?)?;
+
+    //Write to a temporary file
+    let tmp_path = path.with_extension("tmp");
+    let mut writer = ZipWriter::new(File::create(&tmp_path)?);
+
+    //Copy the existing contents
+    for i in 0..zip_archive.len() {
+        let entry = zip_archive.by_index_raw(i)?;
+        let name = entry.name()?.replace('\\', "/");
+
+        //Skip any existing theme
+        if !name.eq_ignore_ascii_case(THEME_PATH) {
+            writer.raw_copy_file(entry)?;
+        }
+    }
+
+    //Write the theme to the temp file
+    writer.start_file(THEME_PATH, SimpleFileOptions::default())?;
+    writer.write_all(DEFAULT_XML_THEME.as_bytes())?;
+    writer.finish()?;
+
+    drop(zip_archive); //release the original before replacing it
+    fs::rename(&tmp_path, path)
 }
