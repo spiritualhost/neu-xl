@@ -16,6 +16,12 @@ log = "0.4.35"
 walkdir = "2.5.1"
 zip = "9.9.0"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Console",
+] }
+
 [profile.release]
 lto = true  #Enable full link-time optimization
 strip = true #Remove debugging metadata to reduce binary size

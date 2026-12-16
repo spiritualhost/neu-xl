@@ -14,6 +14,26 @@ mod constants;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+//Disable Windows QuickEdit
+fn disable_quickedit() {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::{
+            GetConsoleMode, GetStdHandle, SetConsoleMode, CONSOLE_MODE,
+            ENABLE_EXTENDED_FLAGS, ENABLE_QUICK_EDIT_MODE, STD_INPUT_HANDLE,
+        };
+
+        let input_handle = GetStdHandle(STD_INPUT_HANDLE);
+        let mut mode: CONSOLE_MODE = 0;
+
+        if GetConsoleMode(input_handle, &mut mode) != 0 {
+            mode &= !ENABLE_QUICK_EDIT_MODE;
+            mode |= ENABLE_EXTENDED_FLAGS;
+            SetConsoleMode(input_handle, mode);
+        }
+    }
+}
+
 //Print the title to the terminal
 fn title() {
     //Print title
@@ -64,6 +84,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     //Initialize logger
     setup_logger()?;
     info!("Logger initializaed.");
+
+    //Disable QuickEdit
+    disable_quickedit();
 
     //To handle colorization in legacy terminals
     #[cfg(windows)]
