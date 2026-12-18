@@ -141,6 +141,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let final_destination = output_path.join(csv_filename);
                         fs::copy(&file, final_destination).expect(&format!("Error copying {}", &file.display()));
                         fs::remove_file(&file).expect(&format!("Error removing {}", &file.display()));
+                        info!("Successful transfer to output directory.");
                     }
 
                     Some(ext) => {
