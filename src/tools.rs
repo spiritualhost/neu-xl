@@ -65,11 +65,11 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
         let final_destination = output_path.join(file_name);
 
         //Copy the file from the input directory to the output directory
-        fs::copy(&csv_path, final_destination).expect("Error copying file {file_path.display()}");
+        fs::copy(&csv_path, final_destination).expect(&format!("Error copying file {}", &csv_path.display()));
 
         //Remove the original file and the original csv
-        fs::remove_file(csv_path).expect("Error removing file {csv_path.display()}");
-        fs::remove_file(file_path).expect("Error removing file {file_path.display()}");
+        fs::remove_file(&csv_path).expect(&format!("Error removing file {}", &csv_path.display()));
+        fs::remove_file(&file_path).expect(&format!("Error removing file {}", &file_path.display()));
 
         info!("File successfully moved into output directory.");
     }

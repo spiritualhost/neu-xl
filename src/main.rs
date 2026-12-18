@@ -1,5 +1,5 @@
 //Excel converter rewritten in pure Rust!
-use std::{ffi::OsStr, path::Path};
+use std::{ffi::OsStr, path::Path, fs};
 use std::env;
 use std::io::{self, Write};
 use std::time::SystemTime;
@@ -134,6 +134,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     
                     //Different types of excel files could also be added here
                     
+                    //Account for csv files put into the input directory
+                    Some(ext) if ext.eq_ignore_ascii_case("csv") => {
+                        info!("File {} is already a CSV file, moving to output directory.", file.display());
+                        let csv_filename = file.file_name().expect("Error getting CSV filename.");
+                        let final_destination = output_path.join(csv_filename);
+                        fs::copy(&file, final_destination).expect(&format!("Error copying {}", &file.display()));
+                        fs::remove_file(&file).expect(&format!("Error removing {}", &file.display()));
+                    }
+
                     Some(ext) => {
                         warn!("Invalid extension provided for file {}: {}", file.display(), ext);
                     }
