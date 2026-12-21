@@ -89,7 +89,8 @@ fn file_fix(file_path: &PathBuf, err: Error, output_path: &Path) -> Result<Sheet
         fs::copy(&file_path, final_destination).expect(&format!("Error copying {}", &file_path.display()));
         fs::remove_file(&file_path).expect(&format!("Error removing {}", &file_path.display()));
         info!("Transferred file unchanged to output directory.");
-    };
+        return Err(Error::Msg("Workbook already a CSV. No conversion needed."))
+    }
 
     info!("Attempting fix for file {:?} with error {:?}", file_path.display(), err);
     match &err {
