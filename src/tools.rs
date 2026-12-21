@@ -5,6 +5,7 @@ use calamine::{Data, Error, Reader, Sheets, Xls, XlsError, Xlsx, XlsxError, open
 use log::{info, warn};
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 use csv; 
+use csv::ReaderBuilder;
 
 use crate::constants::{DEFAULT_XML_THEME, THEME_PATH, CFB_XLS, CFB_XLSX};
 
@@ -81,15 +82,15 @@ fn file_fix(file_path: &PathBuf, err: Error, output_path: &Path) -> Result<Sheet
 
     //Attempt to open as CSV without conversion to catch files with misleading extensions
     //The movement lines are pretty much 1:1 with the CSV branch in main, could be a function at some point
-    info!("Attempting to open file {:?} as CSV to test if misleading extension", file_path.display());
-    if let Ok(()) = open_as_csv(file_path) {
-        warn!("File is a CSV with misleading extension. Moving to output -- no conversion necessary");
-        let csv_filename = file_path.file_name().expect("Error getting filename.");
-        let final_destination = output_path.join(csv_filename);
+    info!("Attempting to open file {:?} as CSV and TSV to test if misleading extension", file_path.display());
+    if open_as_csv(file_path).is_ok() || open_as_tsv(file_path).is_ok() {
+        warn!("File is a CSV or TSV with misleading extension. Moving to output -- no conversion necessary");
+        let misleading_file_extension = file_path.file_name().expect("Error getting filename.");
+        let final_destination = output_path.join(misleading_file_extension);
         fs::copy(&file_path, final_destination).expect(&format!("Error copying {}", &file_path.display()));
         fs::remove_file(&file_path).expect(&format!("Error removing {}", &file_path.display()));
         info!("Transferred file unchanged to output directory.");
-        return Err(Error::Msg("Workbook already a CSV. No conversion needed."))
+        return Err(Error::Msg("Workbook already a CSV or TSV. No conversion needed."))
     }
 
     info!("Attempting fix for file {:?} with error {:?}", file_path.display(), err);
@@ -200,6 +201,20 @@ fn cfb_fallback(path: &Path) -> Result<Sheets<BufReader<File>>, Error> {
 //Open as a CSV
 fn open_as_csv(path: &Path) -> Result<(), Box<dyn error::Error>> {
     let mut rdr = csv::Reader::from_path(path)?;
+
+    for result in rdr.records() {
+        let record = result?;
+        println!("{:?}", record);
+    }
+    Ok(())
+}
+
+//Open as a TSV
+fn open_as_tsv(path: &Path) -> Result<(), Box<dyn error::Error>> {
+    let mut rdr = ReaderBuilder::new()
+        .delimiter(b'\t')
+        .from_path(path)?;
+
     for result in rdr.records() {
         let record = result?;
         println!("{:?}", record);
