@@ -1,9 +1,10 @@
 //Tool functions for folder watching and conversion
-use std::{fs::{self, File}, io::{self, BufReader, Write}, path::{Path, PathBuf}};
+use std::{fs::{self, File}, io::{self, BufReader, Write}, path::{Path, PathBuf}, error};
 use walkdir::WalkDir;
 use calamine::{Data, Error, Reader, Sheets, Xls, XlsError, Xlsx, XlsxError, open_workbook, open_workbook_auto};
 use log::{info, warn};
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+use csv; 
 
 use crate::constants::{DEFAULT_XML_THEME, THEME_PATH, CFB_XLS, CFB_XLSX};
 
@@ -22,12 +23,11 @@ pub fn watcher(input_path: &Path) -> Vec<PathBuf> {
 
 //Convert files from .xlsx and .xls to .csv
 pub fn converter(file_path: PathBuf, output_path: &Path) {
-    println!("Converting file {}", file_path.display());
     info!("Converting file {}", file_path.display());
 
     //Convert file to csv -> attempt fix if possible
     let mut excel = match open_workbook_auto(&file_path)
-        .or_else(|err| file_fix(&file_path, err)) 
+        .or_else(|err| file_fix(&file_path, err, output_path)) 
         {
             Ok(wb) => {
                 info!("File opened successfully by calamine");
@@ -77,9 +77,21 @@ pub fn converter(file_path: PathBuf, output_path: &Path) {
 }
 
 //Attempt to fix a broken input file, split by type of error
-fn file_fix(file_path: &PathBuf, err: Error) -> Result<Sheets<BufReader<File>>, Error> {
+fn file_fix(file_path: &PathBuf, err: Error, output_path: &Path) -> Result<Sheets<BufReader<File>>, Error> {
+
+    //Attempt to open as CSV without conversion to catch files with misleading extensions
+    //The movement lines are pretty much 1:1 with the CSV branch in main, could be a function at some point
+    info!("Attempting to open file {:?} as CSV to test if misleading extension", file_path.display());
+    if let Ok(()) = open_as_csv(file_path) {
+        warn!("File is a CSV with misleading extension. Moving to output -- no conversion necessary");
+        let csv_filename = file_path.file_name().expect("Error getting filename.");
+        let final_destination = output_path.join(csv_filename);
+        fs::copy(&file_path, final_destination).expect(&format!("Error copying {}", &file_path.display()));
+        fs::remove_file(&file_path).expect(&format!("Error removing {}", &file_path.display()));
+        info!("Transferred file unchanged to output directory.");
+    };
+
     info!("Attempting fix for file {:?} with error {:?}", file_path.display(), err);
-    
     match &err {
         //Broken XML theme in XLSX archive
         Error::Xlsx(XlsxError::Zip(zip_err)) => {
@@ -182,4 +194,14 @@ fn cfb_fallback(path: &Path) -> Result<Sheets<BufReader<File>>, Error> {
             )))
         }
     }
+}
+
+//Open as a CSV
+fn open_as_csv(path: &Path) -> Result<(), Box<dyn error::Error>> {
+    let mut rdr = csv::Reader::from_path(path)?;
+    for result in rdr.records() {
+        let record = result?;
+        println!("{:?}", record);
+    }
+    Ok(())
 }
